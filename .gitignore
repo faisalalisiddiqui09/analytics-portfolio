@@ -1,0 +1,9 @@
+# Never commit data, it may be course material or personal data
+data/*
+!data/README.md
+*.csv
+*.xlsx
+*.rds
+.Rhistory
+.RData
+.Rproj.user/
