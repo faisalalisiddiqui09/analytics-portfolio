@@ -1,0 +1,205 @@
+---
+title: "Vehicle Failure Dashboard"
+output: 
+  flexdashboard::flex_dashboard:
+    orientation: rows
+    vertical_layout: fill
+---
+
+```{r setup, include=FALSE}
+library(flexdashboard)
+library(knitr)
+library(DT)
+library(ggplot2)
+library(plotly)
+library(dplyr)
+library(highcharter)
+library(rpivotTable)
+```
+
+```{r}
+data <- read.csv("../data/vehicle.csv", fileEncoding = "UTF-8-BOM")
+```
+
+```{r}
+mycolors <- c("blue", "#FFC125", "darkgreen", "darkorange")
+```
+
+Interactive Data Visualization
+====================================
+
+Row
+------------------------------------
+
+### Failure Analysis
+
+```{r}
+valueBox(paste("Failure"), color = "warning")
+```
+
+### Number of recorded failures
+
+```{r}
+valueBox(nrow(data), icon = "fa-car")
+```
+
+### **Average labour cost**
+
+```{r}
+gauge(round(mean(data$lc), digits = 2),
+      min = 0,
+      max = 350,
+      gaugeSectors(success = c(0, 150),
+                   warning = c(150, 240),
+                   danger = c(240, 350),
+                   colors = c("green", "yellow", "red")))
+```
+
+### Massachusetts
+
+```{r}
+valueBox(sum(data$State == "MA"), icon = 'fa-building')
+```
+
+### California
+
+```{r}
+valueBox(sum(data$State == "CA"), icon = 'fa-building')
+```
+
+### Texas
+
+```{r}
+valueBox(sum(data$State == "TX"), icon = 'fa-building')
+```
+
+### Florida
+
+```{r}
+valueBox(sum(data$State == "FL"), icon = 'fa-building')
+```
+
+Row
+------------------------------------
+
+### Failures by State
+
+```{r}
+p1 <- data %>%
+  group_by(State) %>%
+  summarise(count = n()) %>%
+  plot_ly(x = ~State,
+          y = ~count,
+          color = ~State,
+          type = 'bar') %>%
+  layout(xaxis = list(title = "Failures by State"),
+         yaxis = list(title = 'Count'))
+p1
+```
+
+### Top States
+
+```{r}
+p2 <- data %>%
+  group_by(State) %>%
+  summarise(count = n()) %>%
+  filter(count > 50) %>%
+  plot_ly(labels = ~State,
+          values = ~count,
+          marker = list(colors = mycolors)) %>%
+  add_pie(hole = 0.4)
+p2
+```
+
+### Failure month vs mileage
+
+```{r}
+p3 <- plot_ly(data,
+              x = ~fm,
+              y = ~Mileage,
+              type = 'bar') %>%
+  layout(xaxis = list(title = "Failure month"),
+         yaxis = list(title = "Mileage at failure"))
+p3
+```
+
+Row
+-----------------------------------
+
+### Scatter plot of month vs mileage
+
+```{r}
+p4 <- plot_ly(data, x = ~fm) %>%
+  add_markers(y = ~Mileage,
+              showlegend = FALSE) %>%
+  add_lines(y = ~fitted(loess(Mileage ~ fm)),
+            name = "Loess smoother",
+            color = I("#FFC125"),
+            showlegend = TRUE,
+            line = list(width = 5)) %>%
+  layout(xaxis = list(title = "Month"),
+         yaxis = list(title = "Mileage"))
+p4
+```
+
+Data Table
+==================================
+
+```{r}
+datatable(data,
+          caption = "Failure Data",
+          rownames = TRUE,
+          filter = "top",
+          options = list(pageLength = 25))
+```
+
+Pivot Table
+==================================
+
+```{r}
+rpivotTable(data,
+            aggregatorName = "Count",
+            cols = "fm",
+            rows = "State",
+            rendererName = "Heatmap")
+```
+
+Summary
+===================================
+
+Column
+-----------------------------------
+
+### Maximum failure month
+
+```{r}
+valueBox(max(data$fm), icon = "fa-calendar")
+```
+
+### Average labour cost
+
+```{r}
+valueBox(round(mean(data$lc), digits = 2), icon = "fa-area-chart")
+```
+
+### Average mileage at failure
+
+```{r}
+valueBox(round(mean(data$Mileage), digits = 2), icon = "fa-area-chart")
+```
+
+Column
+-----------------------------------
+
+Report
+
+* This is a report on `r nrow(data)` vehicle failures.
+* The average labour cost was `r round(mean(data$lc), 2)`.
+* The average material cost was `r round(mean(data$mc), 2)`.
+
+This report was generated on `r format(Sys.Date(), format = "%B %d, %Y")`.
+
+About Report
+===================================
+
+Created by: Faisal Ali (coursework, IBA Karachi). Layout adapted from a class template.
